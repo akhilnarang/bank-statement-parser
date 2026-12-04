@@ -15,7 +15,9 @@ Each parser returns a `ParsedBankStatement` with:
 - `transactions` — list of `BankTransaction` with date (DD/MM/YYYY), narration, amount (same format as the balances), debit/credit, running balance, reference number, channel (upi/neft/rtgs/imps/etc.), and a `counterparty` derived from the narration
 - `reconciliation` — balance verification (`opening + credits - debits` vs `closing`, delta must be `0.00`)
 
-The models reject a date or an amount in another format.
+The models reject another format in the transaction date and amount, the
+statement period dates and the opening and closing balances. A transaction
+amount has no sign.
 
 ### Counterparty labels
 

@@ -9,8 +9,9 @@ from typing import Literal
 import pytest
 from pydantic import ValidationError
 
-from bank_statement_parser.models import BankTransaction
+from bank_statement_parser.models import BankTransaction, ParsedBankStatement
 from bank_statement_parser.parsers.reconciliation import build_reconciliation
+from bank_statement_parser.parsers.uboi import UboiBankStatementParser
 
 
 def _txn(amount: str, kind: Literal["debit", "credit"]) -> BankTransaction:
@@ -70,17 +71,74 @@ def test_transaction_date_must_be_day_first() -> None:
     """The consumer reads a date as DD/MM/YYYY. An ISO date would give it a
     wrong date with no error, so the model must reject it."""
     _txn("1.00", "debit")
-    with pytest.raises(ValidationError):
-        BankTransaction(
-            date="2026-04-02",
-            narration="SYNTHETIC ENTRY",
-            amount="1.00",
-            transaction_type="debit",
-        )
+    for bad in ("2026-04-02", "04/25/2026"):
+        with pytest.raises(ValidationError):
+            BankTransaction(
+                date=bad,
+                narration="SYNTHETIC ENTRY",
+                amount="1.00",
+                transaction_type="debit",
+            )
 
 
 def test_transaction_amount_must_be_a_comma_grouped_decimal() -> None:
     """The consumer removes the commas and reads a decimal number."""
     _txn("1,234.56", "credit")
-    with pytest.raises(ValidationError):
-        _txn("1,234.56 Cr", "credit")
+    for bad in ("1,234.56 Cr", "-1,234.56"):
+        with pytest.raises(ValidationError):
+            _txn(bad, "credit")
+
+
+def test_statement_period_and_balances_use_the_same_formats() -> None:
+    """An overdraft balance can be negative. A period date is day-first."""
+    ParsedBankStatement(
+        file="sample.pdf",
+        bank="sample",
+        statement_period_start="01/04/2026",
+        statement_period_end="30/04/2026",
+        opening_balance="-1,000.00",
+        closing_balance="2,000.00",
+    )
+    for field, bad in (
+        ("statement_period_start", "2026-04-01"),
+        ("statement_period_end", "2026-04-30"),
+        ("opening_balance", "1,000.00 Cr"),
+        ("closing_balance", "₹ 2,000.00"),
+    ):
+        with pytest.raises(ValidationError):
+            ParsedBankStatement(file="sample.pdf", bank="sample", **{field: bad})
+
+
+def test_uboi_summary_balances_keep_only_the_amount() -> None:
+    """A UBOI summary cell can hold a rupee sign and a Cr marker."""
+    header = ["SI", "Date", "Particulars", "Chq Num", "Withdrawal", "Deposit"]
+    raw = {
+        "file": "sample.pdf",
+        "pages": [
+            {
+                "page_number": 1,
+                "text": "PERIOD FROM 01-03-2026 TO 31-03-2026\n",
+                "words": [],
+                "tables": [
+                    [
+                        [*header, "Balance"],
+                        ["", "", "Opening Balance :", "", "", "", "₹ 1,000.00 Cr"],
+                        [
+                            "1",
+                            "02-03-2026",
+                            "UPI/CR/1/TEST",
+                            "",
+                            "",
+                            "500.00",
+                            "1,500.00 Cr",
+                        ],
+                        ["", "", "Closing Balance :", "", "", "", "₹ 1,500.00 Cr"],
+                    ]
+                ],
+            }
+        ],
+    }
+
+    statement = UboiBankStatementParser().parse(raw)
+
+    assert statement.closing_balance == "1,500.00"

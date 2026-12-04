@@ -190,8 +190,8 @@ class UboiBankStatementParser(GenericBankStatementParser):
 
             if "CLOSING BALANCE" in row_text:
                 last_cell = str(row[-1] or "").strip()
-                if extract_amount(_strip_cr(last_cell)):
-                    closing_balance = _strip_cr(last_cell)
+                if amt := extract_amount(_strip_cr(last_cell)):
+                    closing_balance = amt
                 continue
 
             if (
@@ -204,12 +204,12 @@ class UboiBankStatementParser(GenericBankStatementParser):
                     cell_str = str(cell or "").strip()
                     if "Opening Balance" in cell_str and ci + 1 < len(row):
                         ob_str = str(row[ci + 1] or "").strip()
-                        if extract_amount(_strip_cr(ob_str)):
-                            opening_balance = _strip_cr(ob_str)
+                        if amt := extract_amount(_strip_cr(ob_str)):
+                            opening_balance = amt
                     if "Closing Balance" in cell_str and ci + 1 < len(row):
                         cb_str = str(row[ci + 1] or "").strip()
-                        if extract_amount(_strip_cr(cb_str)):
-                            closing_balance = _strip_cr(cb_str)
+                        if amt := extract_amount(_strip_cr(cb_str)):
+                            closing_balance = amt
                 continue
 
             # Regular transaction row

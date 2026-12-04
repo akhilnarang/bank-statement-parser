@@ -1,13 +1,38 @@
 """Pydantic models for bank account statement parser output."""
 
+from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints
+
+
+def _check_calendar_date(value: str) -> str:
+    """Reject a date string that is not a real day-first date.
+
+    Args:
+        value: A date string that matched the field pattern.
+
+    Returns:
+        The value unchanged.
+
+    Raises:
+        ValueError: If the value is not a valid ``DD/MM/YYYY`` date.
+    """
+    datetime.strptime(value, "%d/%m/%Y")
+    return value
+
 
 # A consumer reads a date as DD/MM/YYYY.
-StatementDate = Annotated[str, StringConstraints(pattern=r"^\d{2}/\d{2}/\d{4}$")]
-# A consumer removes the commas and reads the rest as a decimal number.
-AmountString = Annotated[str, StringConstraints(pattern=r"^[-+]?\d[\d,]*\.\d{2}$")]
+StatementDate = Annotated[
+    str,
+    StringConstraints(pattern=r"^\d{2}/\d{2}/\d{4}$"),
+    AfterValidator(_check_calendar_date),
+]
+# A consumer removes the commas and reads the rest as a decimal number. Only a
+# balance can be negative.
+BalanceString = Annotated[str, StringConstraints(pattern=r"^[-+]?\d[\d,]*\.\d{2}$")]
+# transaction_type gives the direction, so an amount has no sign.
+AmountString = Annotated[str, StringConstraints(pattern=r"^\d[\d,]*\.\d{2}$")]
 
 
 class BankTransaction(BaseModel):
@@ -61,8 +86,8 @@ class ParsedBankStatement(BaseModel):
     account_number: str | None = None
     statement_period_start: StatementDate | None = None
     statement_period_end: StatementDate | None = None
-    opening_balance: AmountString | None = None
-    closing_balance: AmountString | None = None
+    opening_balance: BalanceString | None = None
+    closing_balance: BalanceString | None = None
     debit_count: int = 0
     credit_count: int = 0
     debit_total: str = "0.00"
