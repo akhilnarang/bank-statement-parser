@@ -37,7 +37,7 @@ class BankOption(StrEnum):
     sbi = "sbi"
     slice = "slice"
     uboi = "uboi"
-    yes = "yes"
+    yesbank = "yesbank"
 
 
 if tuple(option.value for option in BankOption) != _SUPPORTED_BANK_SLUGS:

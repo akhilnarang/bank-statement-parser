@@ -10,7 +10,7 @@ from bank_statement_parser.parsers.kotak import KotakBankStatementParser
 from bank_statement_parser.parsers.sbi import SbiBankStatementParser
 from bank_statement_parser.parsers.slice import SliceBankStatementParser
 from bank_statement_parser.parsers.uboi import UboiBankStatementParser
-from bank_statement_parser.parsers.yes import YesBankStatementParser
+from bank_statement_parser.parsers.yesbank import YesBankStatementParser
 
 PARSER_REGISTRY: frozendict[str, type[BankStatementParser]] = frozendict(
     {
@@ -23,7 +23,7 @@ PARSER_REGISTRY: frozendict[str, type[BankStatementParser]] = frozendict(
         "sbi": SbiBankStatementParser,
         "slice": SliceBankStatementParser,
         "uboi": UboiBankStatementParser,
-        "yes": YesBankStatementParser,
+        "yesbank": YesBankStatementParser,
     }
 )
 

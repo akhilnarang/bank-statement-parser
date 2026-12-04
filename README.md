@@ -28,7 +28,7 @@ about the account holder's own money:
 ## Usage
 
 ```bash
-uv run bank-statement-parser /path/to/statement.pdf --bank {au|hdfc|icici|idfc|indusind|kotak|sbi|slice|uboi|yes}
+uv run bank-statement-parser /path/to/statement.pdf --bank {au|hdfc|icici|idfc|indusind|kotak|sbi|slice|uboi|yesbank}
 ```
 
 Optional flags:

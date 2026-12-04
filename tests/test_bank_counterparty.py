@@ -28,7 +28,7 @@ from bank_statement_parser.parsers.utils.slice_counterparty import (
 from bank_statement_parser.parsers.utils.uboi_counterparty import (
     extract_counterparty as uboi_cp,
 )
-from bank_statement_parser.parsers.utils.yes_counterparty import (
+from bank_statement_parser.parsers.utils.yesbank_counterparty import (
     extract_counterparty as yes_cp,
 )
 

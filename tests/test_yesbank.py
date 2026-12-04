@@ -1,6 +1,6 @@
 """YES Bank rows: wrapped descriptions join whole, zero cells are empty."""
 
-from bank_statement_parser.parsers.yes import YesBankStatementParser
+from bank_statement_parser.parsers.yesbank import YesBankStatementParser
 
 _TEXT = (
     "Statement Of Transactions In Saving Account No: 000000000000000 For The "

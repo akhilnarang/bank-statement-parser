@@ -32,8 +32,8 @@ from bank_statement_parser.parsers.utils import (
     parse_amount,
     parse_date_text,
 )
-from bank_statement_parser.parsers.utils.yes_counterparty import (
-    extract_counterparty as extract_yes_counterparty,
+from bank_statement_parser.parsers.utils.yesbank_counterparty import (
+    extract_counterparty as extract_yesbank_counterparty,
 )
 
 _YES_DATE_HINTS = ["%d/%m/%Y"]
@@ -77,7 +77,7 @@ class YesMetadataExtractor(MetadataExtractor):
 class YesBankStatementParser(GenericBankStatementParser):
     """Parser for YES Bank savings account statements."""
 
-    bank = "yes"
+    bank = "yesbank"
     metadata_extractor = YesMetadataExtractor()
 
     def parse(self, raw_data: dict[str, Any]) -> ParsedBankStatement:
@@ -271,7 +271,9 @@ def _parse_rows(
                     narration, channel, _cell(row, cols, "ref").replace("\n", "")
                 ),
                 channel=channel,
-                counterparty=extract_yes_counterparty(narration, channel, direction),
+                counterparty=extract_yesbank_counterparty(
+                    narration, channel, direction
+                ),
             )
         )
     return txns
