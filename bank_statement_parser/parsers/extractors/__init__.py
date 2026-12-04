@@ -8,12 +8,16 @@ from bank_statement_parser.parsers.extractors.tables import (
     parse_table_transactions,
 )
 from bank_statement_parser.parsers.extractors.wordlines import (
+    Line,
+    Word,
     group_words_into_lines,
     parse_lines_transactions,
 )
 
 __all__ = [
     "ColumnThresholds",
+    "Line",
+    "Word",
     "classify_columns",
     "extract_transactions_from_tables",
     "find_header_row",

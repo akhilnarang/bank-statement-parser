@@ -22,7 +22,11 @@ import re
 from typing import Any, NamedTuple
 
 from bank_statement_parser.models import BankTransaction, ParsedBankStatement
-from bank_statement_parser.parsers.extractors.wordlines import group_words_into_lines
+from bank_statement_parser.parsers.extractors.wordlines import (
+    Line,
+    Word,
+    group_words_into_lines,
+)
 from bank_statement_parser.parsers.generic import GenericBankStatementParser
 from bank_statement_parser.parsers.metadata import MetadataExtractor
 from bank_statement_parser.parsers.reconciliation import build_reconciliation
@@ -52,6 +56,9 @@ _BALANCES_RE = re.compile(
     r"\s*`?\s*([\d,]+\.\d{2})\s*`?\s*([\d,]+\.\d{2})",
     re.IGNORECASE,
 )
+
+
+type _Row = list[Line]
 
 
 class _Columns(NamedTuple):
@@ -158,7 +165,8 @@ class AuBankStatementParser(GenericBankStatementParser):
         """
         transactions: list[BankTransaction] = []
         for page in pages:
-            lines = group_words_into_lines(page.get("words", []))
+            words: list[Word] = page.get("words", [])
+            lines = group_words_into_lines(words)
             found = _table_lines(lines)
             if found is None:
                 continue
@@ -169,7 +177,7 @@ class AuBankStatementParser(GenericBankStatementParser):
         return transactions
 
 
-def _line_text(line: list[dict[str, Any]]) -> str:
+def _line_text(line: Line) -> str:
     """Return the words of a line joined by spaces.
 
     Args:
@@ -178,10 +186,10 @@ def _line_text(line: list[dict[str, Any]]) -> str:
     Returns:
         The line text.
     """
-    return " ".join(str(word["text"]) for word in line)
+    return " ".join(word["text"] for word in line)
 
 
-def _columns(lines: list[list[dict[str, Any]]], header_idx: int) -> _Columns | None:
+def _columns(lines: list[Line], header_idx: int) -> _Columns | None:
     """Read the column edges from the header words around a header line.
 
     Args:
@@ -191,16 +199,13 @@ def _columns(lines: list[list[dict[str, Any]]], header_idx: int) -> _Columns | N
     Returns:
         The column edges, or None when a header word is missing.
     """
-    header_y = float(lines[header_idx][0]["doctop"])
+    header_y = lines[header_idx][0]["doctop"]
     words = [
-        word
-        for line in lines
-        for word in line
-        if abs(float(word["doctop"]) - header_y) <= 8
+        word for line in lines for word in line if abs(word["doctop"] - header_y) <= 8
     ]
     edges: dict[str, float] = {}
     for word in words:
-        text = str(word["text"]).upper()
+        text = word["text"].upper()
         for key, prefix in (
             ("narration", "DESCRIPTION"),
             ("value_date", "VALUE"),
@@ -210,15 +215,15 @@ def _columns(lines: list[list[dict[str, Any]]], header_idx: int) -> _Columns | N
             ("balance", "BALANCE"),
         ):
             if text.startswith(prefix):
-                edges.setdefault(key, float(word["x0"]))
+                edges.setdefault(key, word["x0"])
     if len(edges) < len(_Columns._fields):
         return None
     return _Columns(**edges)
 
 
 def _table_lines(
-    lines: list[list[dict[str, Any]]],
-) -> tuple[_Columns, list[list[dict[str, Any]]]] | None:
+    lines: list[Line],
+) -> tuple[_Columns, list[Line]] | None:
     """Return the column edges and the body lines of the page's table.
 
     Args:
@@ -238,10 +243,10 @@ def _table_lines(
     )
     if header_idx is None or (columns := _columns(lines, header_idx)) is None:
         return None
-    header_y = float(lines[header_idx][0]["doctop"])
-    body: list[list[dict[str, Any]]] = []
+    header_y = lines[header_idx][0]["doctop"]
+    body: list[Line] = []
     for line in lines[header_idx + 1 :]:
-        if float(line[0]["doctop"]) - header_y <= 8:
+        if line[0]["doctop"] - header_y <= 8:
             continue
         if _line_text(line).upper().startswith(_TABLE_END_PREFIXES):
             break
@@ -249,7 +254,7 @@ def _table_lines(
     return columns, body
 
 
-def _is_anchor(line: list[dict[str, Any]], columns: _Columns) -> bool:
+def _is_anchor(line: Line, columns: _Columns) -> bool:
     """Return True when a line starts a row with a date in the Date column.
 
     Args:
@@ -260,14 +265,12 @@ def _is_anchor(line: list[dict[str, Any]], columns: _Columns) -> bool:
         True for a row's date line.
     """
     first = line[0]
-    return float(first["x0"]) < columns.narration - _COLUMN_SLACK and bool(
-        _DATE_TOKEN_RE.fullmatch(str(first["text"]))
+    return first["x0"] < columns.narration - _COLUMN_SLACK and bool(
+        _DATE_TOKEN_RE.fullmatch(first["text"])
     )
 
 
-def _rows(
-    body: list[list[dict[str, Any]]], columns: _Columns
-) -> list[list[list[dict[str, Any]]]]:
+def _rows(body: list[Line], columns: _Columns) -> list[_Row]:
     """Group body lines into rows around their nearest date line.
 
     Args:
@@ -278,22 +281,20 @@ def _rows(
         One list of lines per row, top to bottom.
     """
     anchors = [i for i, line in enumerate(body) if _is_anchor(line, columns)]
-    rows: list[list[list[dict[str, Any]]]] = [[] for _ in anchors]
+    rows: list[_Row] = [[] for _ in anchors]
     if not anchors:
         return rows
     for line in body:
-        y = float(line[0]["doctop"])
+        y = line[0]["doctop"]
         nearest = min(
             range(len(anchors)),
-            key=lambda k: abs(float(body[anchors[k]][0]["doctop"]) - y),
+            key=lambda k: abs(body[anchors[k]][0]["doctop"] - y),
         )
         rows[nearest].append(line)
     return rows
 
 
-def _transaction(
-    row: list[list[dict[str, Any]]], columns: _Columns
-) -> BankTransaction | None:
+def _transaction(row: _Row, columns: _Columns) -> BankTransaction | None:
     """Build one transaction from the lines of a row.
 
     Args:
@@ -304,7 +305,7 @@ def _transaction(
         The transaction, or None when the row has no date or amount.
     """
     anchor = next(line for line in row if _is_anchor(line, columns))
-    date = parse_date_text(str(anchor[0]["text"]), format_hints=_AU_DATE_HINTS)
+    date = parse_date_text(anchor[0]["text"], format_hints=_AU_DATE_HINTS)
     narration_words: list[str] = []
     reference = ""
     withdrawal = deposit = balance = None
@@ -312,18 +313,18 @@ def _transaction(
         for word in line:
             if word is anchor[0]:
                 continue
-            text = str(word["text"])
-            x0 = float(word["x0"])
+            text = word["text"]
+            x0 = word["x0"]
             if x0 < columns.value_date - _COLUMN_SLACK:
                 narration_words.append(text)
             elif x0 < columns.reference - _COLUMN_SLACK:
                 continue
             elif x0 < columns.withdrawals - _COLUMN_SLACK and not (
-                float(word["x1"]) > columns.withdrawals
+                word["x1"] > columns.withdrawals
             ):
                 reference += text
             elif (amount := extract_amount(text)) is not None:
-                x1 = float(word["x1"])
+                x1 = word["x1"]
                 if x1 < columns.deposits:
                     withdrawal = amount
                 elif x1 < columns.balance:
