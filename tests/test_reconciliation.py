@@ -6,6 +6,9 @@ These guard the primary correctness signal: ``balance_delta`` /
 
 from typing import Literal
 
+import pytest
+from pydantic import ValidationError
+
 from bank_statement_parser.models import BankTransaction
 from bank_statement_parser.parsers.reconciliation import build_reconciliation
 
@@ -61,3 +64,23 @@ def test_unbalanced_set_reports_real_delta() -> None:
     assert recon is not None
     assert recon.balance_delta == "499.00"
     assert recon.reconciled is False
+
+
+def test_transaction_date_must_be_day_first() -> None:
+    """The consumer reads a date as DD/MM/YYYY. An ISO date would give it a
+    wrong date with no error, so the model must reject it."""
+    _txn("1.00", "debit")
+    with pytest.raises(ValidationError):
+        BankTransaction(
+            date="2026-04-02",
+            narration="SYNTHETIC ENTRY",
+            amount="1.00",
+            transaction_type="debit",
+        )
+
+
+def test_transaction_amount_must_be_a_comma_grouped_decimal() -> None:
+    """The consumer removes the commas and reads a decimal number."""
+    _txn("1,234.56", "credit")
+    with pytest.raises(ValidationError):
+        _txn("1,234.56 Cr", "credit")

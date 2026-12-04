@@ -1,16 +1,21 @@
 """Pydantic models for bank account statement parser output."""
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
+
+# A consumer reads a date as DD/MM/YYYY.
+StatementDate = Annotated[str, StringConstraints(pattern=r"^\d{2}/\d{2}/\d{4}$")]
+# A consumer removes the commas and reads the rest as a decimal number.
+AmountString = Annotated[str, StringConstraints(pattern=r"^[-+]?\d[\d,]*\.\d{2}$")]
 
 
 class BankTransaction(BaseModel):
     """A single bank account transaction (debit or credit)."""
 
-    date: str
+    date: StatementDate
     narration: str
-    amount: str
+    amount: AmountString
     transaction_type: Literal["debit", "credit"]
     balance: str | None = None
     reference_number: str | None = None
@@ -54,10 +59,10 @@ class ParsedBankStatement(BaseModel):
     bank: str
     account_holder_name: str | None = None
     account_number: str | None = None
-    statement_period_start: str | None = None
-    statement_period_end: str | None = None
-    opening_balance: str | None = None
-    closing_balance: str | None = None
+    statement_period_start: StatementDate | None = None
+    statement_period_end: StatementDate | None = None
+    opening_balance: AmountString | None = None
+    closing_balance: AmountString | None = None
     debit_count: int = 0
     credit_count: int = 0
     debit_total: str = "0.00"

@@ -11,9 +11,11 @@ Adding a new bank? Use the skill at `.agents/skills/add-bank-parser/` to guide t
 Each parser returns a `ParsedBankStatement` with:
 - `account_holder_name`, `account_number`
 - `statement_period_start`, `statement_period_end` (DD/MM/YYYY)
-- `opening_balance`, `closing_balance`
-- `transactions` — list of `BankTransaction` with date, narration, amount, debit/credit, running balance, reference number, channel (upi/neft/rtgs/imps/etc.), and a `counterparty` derived from the narration
+- `opening_balance`, `closing_balance` (comma-grouped with two decimals, such as `25,000.00`)
+- `transactions` — list of `BankTransaction` with date (DD/MM/YYYY), narration, amount (same format as the balances), debit/credit, running balance, reference number, channel (upi/neft/rtgs/imps/etc.), and a `counterparty` derived from the narration
 - `reconciliation` — balance verification (`opening + credits - debits` vs `closing`, delta must be `0.00`)
+
+The models reject a date or an amount in another format.
 
 ### Counterparty labels
 
