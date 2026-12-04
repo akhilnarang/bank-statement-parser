@@ -1,5 +1,6 @@
 """Parser registry and supported bank slug helpers."""
 
+from bank_statement_parser.parsers.au import AuBankStatementParser
 from bank_statement_parser.parsers.base import BankStatementParser
 from bank_statement_parser.parsers.hdfc import HdfcBankStatementParser
 from bank_statement_parser.parsers.icici import IciciBankStatementParser
@@ -9,9 +10,11 @@ from bank_statement_parser.parsers.kotak import KotakBankStatementParser
 from bank_statement_parser.parsers.sbi import SbiBankStatementParser
 from bank_statement_parser.parsers.slice import SliceBankStatementParser
 from bank_statement_parser.parsers.uboi import UboiBankStatementParser
+from bank_statement_parser.parsers.yesbank import YesBankStatementParser
 
 PARSER_REGISTRY: frozendict[str, type[BankStatementParser]] = frozendict(
     {
+        "au": AuBankStatementParser,
         "hdfc": HdfcBankStatementParser,
         "icici": IciciBankStatementParser,
         "idfc": IdfcBankStatementParser,
@@ -20,6 +23,7 @@ PARSER_REGISTRY: frozendict[str, type[BankStatementParser]] = frozendict(
         "sbi": SbiBankStatementParser,
         "slice": SliceBankStatementParser,
         "uboi": UboiBankStatementParser,
+        "yesbank": YesBankStatementParser,
     }
 )
 

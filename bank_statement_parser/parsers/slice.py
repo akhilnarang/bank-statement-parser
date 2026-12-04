@@ -22,6 +22,7 @@ from typing import Any
 from bank_statement_parser.models import BankTransaction, ParsedBankStatement
 from bank_statement_parser.parsers.extractors import (
     ColumnThresholds,
+    Line,
     group_words_into_lines,
 )
 from bank_statement_parser.parsers.generic import GenericBankStatementParser
@@ -210,7 +211,7 @@ class SliceBankStatementParser(GenericBankStatementParser):
 
     def _parse_page_lines(
         self,
-        lines: list[list[dict[str, Any]]],
+        lines: list[Line],
     ) -> list[BankTransaction]:
         """Parse word-position lines from a single page into transactions.
 

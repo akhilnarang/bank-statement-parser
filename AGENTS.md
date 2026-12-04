@@ -26,7 +26,7 @@ Primary goals:
 - `bank_statement_parser/parsers/reconciliation.py` — shared reconciliation and transaction ID helpers.
 - `bank_statement_parser/parsers/extractors/` — shared table / word-line / x-position helpers.
 - `bank_statement_parser/parsers/utils/` — shared dates, amounts, channel/reference helpers.
-- `bank_statement_parser/parsers/{bank}.py` — bank-specific parsers for HDFC, ICICI, IDFC, IndusInd, Slice, UBOI.
+- `bank_statement_parser/parsers/{bank}.py` — bank-specific parsers for AU, HDFC, ICICI, IDFC, IndusInd, Kotak, SBI, Slice, UBOI, YES.
 
 ## Parser Contract
 

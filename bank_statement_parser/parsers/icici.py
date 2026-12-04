@@ -28,6 +28,7 @@ from typing import Any
 from bank_statement_parser.models import BankTransaction, ParsedBankStatement
 from bank_statement_parser.parsers.extractors import (
     ColumnThresholds,
+    Word,
     group_words_into_lines,
 )
 from bank_statement_parser.parsers.generic import GenericBankStatementParser
@@ -195,7 +196,7 @@ class IciciBankStatementParser(GenericBankStatementParser):
 
     def _parse_icici_page(
         self,
-        words: list[dict[str, Any]],
+        words: list[Word],
     ) -> tuple[list[BankTransaction], str | None]:
         """Parse a single page's words into transactions.
 

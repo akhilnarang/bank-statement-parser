@@ -1,7 +1,7 @@
 """Word-line based extraction helpers."""
 
 from decimal import Decimal
-from typing import Any
+from typing import Any, TypedDict
 
 from bank_statement_parser.models import BankTransaction
 from bank_statement_parser.parsers.utils import (
@@ -14,31 +14,45 @@ from bank_statement_parser.parsers.utils import (
 )
 
 
+class Word(TypedDict):
+    """One word from pdfplumber `extract_words`, with its box in PDF points."""
+
+    text: str
+    x0: float
+    x1: float
+    top: float
+    bottom: float
+    doctop: float
+
+
+type Line = list[Word]
+
+
 def group_words_into_lines(
-    words: list[dict[str, Any]],
+    words: list[Word],
     y_tolerance: float = 1.8,
-) -> list[list[dict[str, Any]]]:
+) -> list[Line]:
     """Group extracted PDF words into visual lines by y-position."""
     sorted_words = sorted(
         words,
-        key=lambda item: (float(item["doctop"]), float(item["x0"])),
+        key=lambda item: (item["doctop"], item["x0"]),
     )
-    lines: list[list[dict[str, Any]]] = []
-    current_line: list[dict[str, Any]] = []
+    lines: list[Line] = []
+    current_line: Line = []
     current_y: float | None = None
 
     for word in sorted_words:
-        y_value = float(word["doctop"])
+        y_value = word["doctop"]
         if current_y is None or abs(y_value - current_y) <= y_tolerance:
             current_line.append(word)
             current_y = y_value if current_y is None else (current_y + y_value) / 2
         else:
-            lines.append(sorted(current_line, key=lambda item: float(item["x0"])))
+            lines.append(sorted(current_line, key=lambda item: item["x0"]))
             current_line = [word]
             current_y = y_value
 
     if current_line:
-        lines.append(sorted(current_line, key=lambda item: float(item["x0"])))
+        lines.append(sorted(current_line, key=lambda item: item["x0"]))
 
     return lines
 
@@ -135,6 +149,8 @@ def parse_lines_transactions(
 
 
 __all__ = [
+    "Line",
+    "Word",
     "group_words_into_lines",
     "parse_lines_transactions",
 ]

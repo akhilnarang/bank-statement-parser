@@ -7,6 +7,9 @@ guarantees so refactors stay safe.
 
 import pytest
 
+from bank_statement_parser.parsers.utils.au_counterparty import (
+    extract_counterparty as au_cp,
+)
 from bank_statement_parser.parsers.utils.hdfc_counterparty import (
     extract_counterparty as hdfc_cp,
 )
@@ -24,6 +27,9 @@ from bank_statement_parser.parsers.utils.slice_counterparty import (
 )
 from bank_statement_parser.parsers.utils.uboi_counterparty import (
     extract_counterparty as uboi_cp,
+)
+from bank_statement_parser.parsers.utils.yesbank_counterparty import (
+    extract_counterparty as yes_cp,
 )
 
 # ---------------------------------------------------------------------------
@@ -364,3 +370,49 @@ def test_uboi_returns_none_on_unknown_layout():
 )
 def test_sbi_counterparty(narration, expected):
     assert sbi_cp(narration) == expected
+
+
+# ---------------------------------------------------------------------------
+# AU (fields joined by " -"; the counterparty is field 1)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "narration,expected",
+    [
+        (
+            "IMPS-100000000001 -JANE DOE -SAMP0000001 -********0000 -SELF",
+            "JANE DOE",
+        ),
+        ("NEFT DR-SAMPN00000000001 -JOHN DOE -SAMP0000002 -RENT", "JOHN DOE"),
+        ("MONTHLY INTEREST PAYOUT", None),
+    ],
+)
+def test_au_counterparty(narration, expected):
+    assert au_cp(narration) == expected
+
+
+# ---------------------------------------------------------------------------
+# YES Bank
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "narration,expected",
+    [
+        ("RTGS-SAMPR00000000001-SAMPLEREF0001-JOHN DOE-rent", "JOHN DOE"),
+        ("NEFT Cr-SAMP0000001-Mr. JANE DOE-JOHN DOE-SAMPN000001", "Mr. JANE DOE"),
+        ("RTGS Cr-SAMP0000001-ACME LTD-JOHN DOE-SAMPR0000001", "ACME LTD"),
+        (
+            (
+                "IMPS/NA/XXXX0000/RRN:100000000001/10000000000000000001/"
+                "SAMPLE BANK/JANE DOE/self"
+            ),
+            "JANE DOE",
+        ),
+        ("IMPS/JOHN DOE/XXX0000/RRN:100000000002/", "JOHN DOE"),
+        ("CHQ DEP SAMPLE BANK SAMPLE BRANCH", None),
+    ],
+)
+def test_yes_counterparty(narration, expected):
+    assert yes_cp(narration) == expected
