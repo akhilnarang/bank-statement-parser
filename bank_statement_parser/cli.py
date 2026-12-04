@@ -28,6 +28,7 @@ _SUPPORTED_BANK_SLUGS = get_supported_bank_slugs()
 
 
 class BankOption(StrEnum):
+    au = "au"
     hdfc = "hdfc"
     icici = "icici"
     idfc = "idfc"
@@ -36,6 +37,7 @@ class BankOption(StrEnum):
     sbi = "sbi"
     slice = "slice"
     uboi = "uboi"
+    yes = "yes"
 
 
 if tuple(option.value for option in BankOption) != _SUPPORTED_BANK_SLUGS:
